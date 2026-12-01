@@ -1,4 +1,4 @@
-package Isotopes;
+package zarchive;
 
 import jams.data.Attribute;
 import jams.model.JAMSVarDescription;

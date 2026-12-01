@@ -9,4 +9,29 @@
         <version>1.0-SNAPSHOT</version>
     </parent>
     <artifactId>J2K_iso</artifactId>
+
+    <!-- Needed for the offline ML bias-correction components (Isotopes.IsoMLBiasCorrection):
+         jams-components supplies GaussianLearner's Kernel/MeanModell classes, Jama supplies
+         the matrix algebra GaussianLearner itself uses. Both provided at runtime by the JAMS
+         installation, same as jams-api/jams-main in the parent pom - not bundled into this jar.
+         system scope (a direct jar reference) rather than provided: jams-components' own POM
+         drags in a large, mostly-unrelated dependency tree (geotools, jfreechart, HDF, ...)
+         that isn't fully cached in this offline environment - only compile-time type
+         information from two of its classes is actually needed here. -->
+    <dependencies>
+        <dependency>
+            <groupId>org.jams</groupId>
+            <artifactId>jams-components</artifactId>
+            <version>4.0.11-SNAPSHOT</version>
+            <scope>system</scope>
+            <systemPath>C:/Users/watso/.m2/repository/org/jams/jams-components/4.0.11-SNAPSHOT/jams-components-4.0.11-SNAPSHOT.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>jams.ext</groupId>
+            <artifactId>Jama-1.0.2</artifactId>
+            <version>local</version>
+            <scope>system</scope>
+            <systemPath>C:/Users/watso/.m2/repository/jams/ext/Jama-1.0.2/local/Jama-1.0.2-local.jar</systemPath>
+        </dependency>
+    </dependencies>
 </project>

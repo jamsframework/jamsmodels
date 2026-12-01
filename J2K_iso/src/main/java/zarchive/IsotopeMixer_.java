@@ -1,4 +1,4 @@
-package Isotopes;
+package zarchive;
 
 /*
  * IsotopeMixer.java

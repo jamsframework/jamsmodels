@@ -64,6 +64,17 @@ public class IsotopeMixer extends JAMSComponent {
 
     @JAMSVarDescription(
             access = JAMSVarDescription.AccessType.READ,
+            description = "If true, a store with no water (volA + volB = 0) keeps its last "
+            + "composition instead of being set to 0. Default false (the original behaviour). "
+            + "Use true: otherwise an emptied store reads 0 and passes it on with the next "
+            + "outflow (e.g. percolation from a drained LPS), which a constant-input tracer "
+            + "test shows as a drift towards 0 in groundwater and streams.",
+            defaultValue = "false"
+    )
+    public Attribute.Boolean keepEmpty;
+
+    @JAMSVarDescription(
+            access = JAMSVarDescription.AccessType.READ,
             description = "intial_volume",
             defaultValue = "0",
             unit = "L",
@@ -125,6 +136,9 @@ public class IsotopeMixer extends JAMSComponent {
             volB_ = volB[i].getValue() / mixingProportion.getValue();
 
             if (volA[i].getValue() + volB[i].getValue() == 0) {
+                if (keepEmpty != null && keepEmpty.getValue()) {
+                    continue;
+                }
                 x = 0;
             } else {
                 x = (concA[i].getValue() * volA_ + concB[i].getValue() * volB_) / (volA_ + volB_);
