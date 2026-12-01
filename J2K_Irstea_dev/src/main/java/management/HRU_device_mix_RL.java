@@ -21,10 +21,13 @@
  */
 package management;
 
-import jams.data.*;
-import jams.model.*;
 import java.util.Calendar;
-import java.util.GregorianCalendar;
+
+import jams.data.Attribute;
+import jams.model.JAMSComponent;
+import jams.model.JAMSComponentDescription;
+import jams.model.JAMSVarDescription;
+import jams.model.VersionComments;
 
 /**
  *
@@ -399,7 +402,7 @@ public class HRU_device_mix_RL extends JAMSComponent {
     @Override
     public void run() {
         
-        run_deviceArea = DeviceArea.getValue();      
+        run_deviceArea = DeviceArea.getValue();
 
         // if no device (ie run_deviceArea == 0, do nothing and set all fluxes to zero
         if (run_deviceArea == 0) {
