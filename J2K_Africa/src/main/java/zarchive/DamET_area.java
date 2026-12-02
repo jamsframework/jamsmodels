@@ -1,4 +1,4 @@
-package Reservoirs;
+package zarchive;
 
 /*
  * IrrigationDam_IrrigationDamET.java
@@ -37,7 +37,7 @@ import jams.model.*;
 )
 @VersionComments(entries = {
     @VersionComments.Entry(version = "1.0_0", comment = "Initial version"),})
-public class DamET2 extends JAMSComponent {
+public class DamET_area extends JAMSComponent {
 
     @JAMSVarDescription(
             access = JAMSVarDescription.AccessType.READWRITE,
@@ -50,7 +50,7 @@ public class DamET2 extends JAMSComponent {
     public Attribute.Double damStorage;
 
     @JAMSVarDescription(
-            access = JAMSVarDescription.AccessType.WRITE,
+            access = JAMSVarDescription.AccessType.READWRITE,
             description = "Current dam surface area",
             defaultValue = "0",
             unit = "m2",
@@ -80,7 +80,7 @@ public class DamET2 extends JAMSComponent {
     public Attribute.Double potETm;
 
     @JAMSVarDescription(
-            access = JAMSVarDescription.AccessType.READWRITE,
+            access = JAMSVarDescription.AccessType.READ,
             description = "Scaling factor for PotET",
             defaultValue = "1",
             unit = "unitless",
@@ -90,7 +90,7 @@ public class DamET2 extends JAMSComponent {
     public Attribute.Double facET;
 
     @JAMSVarDescription(
-            access = JAMSVarDescription.AccessType.WRITE,
+            access = JAMSVarDescription.AccessType.READWRITE,
             description = "Surface water evaporation",
             defaultValue = "0",
             unit = "mm",
@@ -100,7 +100,7 @@ public class DamET2 extends JAMSComponent {
     public Attribute.Double damET;
     
         @JAMSVarDescription(
-            access = JAMSVarDescription.AccessType.WRITE,
+            access = JAMSVarDescription.AccessType.READWRITE,
             description = "Surface water evaporation",
             defaultValue = "0",
             unit = "l",
@@ -118,6 +118,28 @@ public class DamET2 extends JAMSComponent {
             upperBound = Double.POSITIVE_INFINITY
     )
     public Attribute.Double damCapacity;
+    
+                @JAMSVarDescription(
+            access = JAMSVarDescription.AccessType.READ,
+            description = "Minimum surface area",
+            defaultValue = "0",
+            unit = "m2",
+            lowerBound = 0,
+            upperBound = Double.POSITIVE_INFINITY
+    )
+    public Attribute.Double minArea;
+                
+                        @JAMSVarDescription(
+            access = JAMSVarDescription.AccessType.READ,
+            description = "Maximum surface area",
+            defaultValue = "0",
+            unit = "m2",
+            lowerBound = 0,
+            upperBound = Double.POSITIVE_INFINITY
+    )
+    public Attribute.Double maxArea;
+        
+        
 
     @Override
     public void init() {
@@ -128,11 +150,13 @@ public class DamET2 extends JAMSComponent {
 
         double damArea = this.damArea.getValue();
         double potET = this.potET.getValue();
-        double potETm3;
-        double damET;
+        double potETm3 = this.potETm.getValue();
+        double damET=this.damET.getValue();
         double damCapacity = this.damCapacity.getValue();
         double damETl = this.damETl.getValue ();
         double damStorage = this.damStorage.getValue ();
+        double maxArea = this.maxArea.getValue();
+        double minArea = this.minArea.getValue();
 
         /*
    Conversion of Penman ET to Pan ET (to be used for Pot ET for reservoirs)
@@ -142,7 +166,7 @@ public class DamET2 extends JAMSComponent {
         if (damStorage > 0) {
             
             potET = potET * facET.getValue();
-            damArea = (0.0002 * damStorage) + 7455.4;
+            damArea = minArea + (maxArea - minArea)*(damStorage/damCapacity);
             potETm3 = potET / 1000;
             damET = potETm3 * damArea;
             damETl = damET * 1000;
@@ -152,6 +176,7 @@ public class DamET2 extends JAMSComponent {
 
         } else {
 
+            
             damET = 0;
             potETm3 = 0;
 

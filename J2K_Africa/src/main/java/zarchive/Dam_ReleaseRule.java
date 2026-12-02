@@ -1,9 +1,7 @@
-package Reservoirs;
-
-
+package zarchive;
 
 /*
- * Dam_InflowTransferRule.java
+ * Dam_ReleaseRule.java
  * Created on 08.09.2020, 23:11:44
  *
  * This file is part of JAMS
@@ -42,7 +40,7 @@ import java.util.Calendar;
 @VersionComments(entries = {
     @VersionComments.Entry(version = "1.0_0", comment = "Initial version")
 })
-public class Dam_PumpTransferRule extends JAMSComponent {
+public class Dam_ReleaseRule extends JAMSComponent {
 
     /*
      *  Component attributes
@@ -81,19 +79,19 @@ public class Dam_PumpTransferRule extends JAMSComponent {
             lowerBound = 0,
             upperBound = Double.POSITIVE_INFINITY
     )
-    public Attribute.DoubleArray PumpDam;
+    public Attribute.DoubleArray damRelease;
 
     @JAMSVarDescription(
             access = JAMSVarDescription.AccessType.READ,
-            description = "Threshold till which abstraction commences",
+            description = "Threshold till which release commences",
             defaultValue = "0",
             unit = "L",
             lowerBound = 0,
             upperBound = Double.POSITIVE_INFINITY
     )
-    public Attribute.Double damPumpAdapt;
-    
-        @JAMSVarDescription(
+    public Attribute.Double damReleaseAdapt;
+
+    @JAMSVarDescription(
             access = JAMSVarDescription.AccessType.READWRITE,
             description = "Volume of water release program based on rules",
             defaultValue = "0",
@@ -101,14 +99,14 @@ public class Dam_PumpTransferRule extends JAMSComponent {
             lowerBound = 0,
             upperBound = Double.POSITIVE_INFINITY
     )
-    public Attribute.Double pumpProgram;
+    public Attribute.Double releaseProgram;
 
     /*
      *  Component run stages
      */
     @Override
     public void initAll() {
-        if (PumpDam.getValue().length != 1 && PumpDam.getValue().length != 12) {
+        if (damRelease.getValue().length != 1 && damRelease.getValue().length != 12) {
             getModel().getRuntime().sendHalt("Number of abstraction values must be either 1 or 12!");
         }
     }
@@ -116,29 +114,32 @@ public class Dam_PumpTransferRule extends JAMSComponent {
     @Override
     public void run() {
 
-        double _PumpOutDam;
-        if (PumpDam.getValue().length > 1) {
-            int nowmonth = time.get(Calendar.MONTH);
-            _PumpOutDam = PumpDam.getValue()[nowmonth];
-        } else {
-            _PumpOutDam = PumpDam.getValue()[0];
-        }
+        double _damRelease;
 
+        if (damRelease.getValue().length > 1) {
+            int nowmonth = time.get(Calendar.MONTH);
+            _damRelease = damRelease.getValue()[nowmonth];
+        } else {
+            _damRelease = damRelease.getValue()[0];
+        }
+        //check if there is a dam in the reach
+        //and storage is above a threshold
         if (damStorage.getValue() > 0) {
-            if (damStorage.getValue() <= ((damPumpAdapt.getValue()
+            if (damStorage.getValue() <= ((damReleaseAdapt.getValue()
                     * damCapacity.getValue()))) {
 
                 //remove water from the dam
-                _PumpOutDam = 0;
+                _damRelease = 0;
             }
 
             //now generate a timeseries of the release
         } else {
-            _PumpOutDam = 0;
+            _damRelease = 0;
         }
-        damStorage.setValue(damStorage.getValue() - _PumpOutDam);
+        damStorage.setValue(damStorage.getValue() - _damRelease);
 
-        pumpProgram.setValue(_PumpOutDam);
+        releaseProgram.setValue(_damRelease);
+
     }
 
     @Override
