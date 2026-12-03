@@ -1,4 +1,4 @@
-package calc;
+package zarchive;
 
 import jams.data.*;
 import jams.model.*;

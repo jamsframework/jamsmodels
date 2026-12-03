@@ -1,7 +1,7 @@
-package Irrigation;
+package zarchive;
 
 /*
- * IrrigationDam_PumpFromGroundwater.java
+ * IrrigationDam_PumpFromReach.java
  * Created on 08.09.2020, 23:11:44
  *
  * This file is part of JAMS
@@ -26,17 +26,13 @@ package Irrigation;
 import jams.data.*;
 import jams.data.Attribute.Calendar;
 import jams.model.*;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  *
  * @author Sven Kralisch <sven.kralisch@uni-jena.de>
  */
 @JAMSComponentDescription(
-        title = "IrrigationDam_PumpFromGroundwater",
+        title = "IrrigationDam_PumpFromReach",
         author = "Sven Kralisch",
         description = "TBD",
         date = "2020-09-07",
@@ -45,7 +41,7 @@ import java.util.Map;
 @VersionComments(entries = {
     @VersionComments.Entry(version = "1.0_0", comment = "Initial version")
 })
-public class IrrigationDam_PumpFromGroundwater extends JAMSComponent {
+public class IrrigationDam_PumpFromReach extends JAMSComponent {
 
     /*
      *  Component attributes
@@ -55,18 +51,6 @@ public class IrrigationDam_PumpFromGroundwater extends JAMSComponent {
             description = "Current date"
     )
     public Attribute.Calendar date;
-
-    @JAMSVarDescription(
-            access = JAMSVarDescription.AccessType.READ,
-            description = "List of hrus"
-    )
-    public Attribute.EntityCollection hrus;
-
-    @JAMSVarDescription(
-            access = JAMSVarDescription.AccessType.READ,
-            description = "List of reaches"
-    )
-    public Attribute.EntityCollection reaches;
 
     @JAMSVarDescription(
             access = JAMSVarDescription.AccessType.READ,
@@ -80,46 +64,60 @@ public class IrrigationDam_PumpFromGroundwater extends JAMSComponent {
 
     @JAMSVarDescription(
             access = JAMSVarDescription.AccessType.READ,
-            description = "Pumping capactiy from groundwater",
+            description = "Pumping capactiy from the river",
             defaultValue = "0",
             unit = "L",
             lowerBound = 0,
             upperBound = Double.POSITIVE_INFINITY
     )
-    public Attribute.Double groundwaterPump;
+    public Attribute.Double riverPump;
 
     @JAMSVarDescription(
             access = JAMSVarDescription.AccessType.READ,
-            description = "Julian day at which pumping from groundwater starts",
+            description = "Julian day at which pumping from river starts",
             defaultValue = "1",
             lowerBound = 0,
             upperBound = 366
     )
-    public Attribute.Double groundwaterStart;
+    public Attribute.Double riverStart;
 
     @JAMSVarDescription(
             access = JAMSVarDescription.AccessType.READ,
-            description = "Julian day at which pumping from groundwater ends",
+            description = "Julian day at which pumping from river ends",
             defaultValue = "1",
             lowerBound = 0,
             upperBound = 366
     )
-    public Attribute.Double groundwaterEnd;
+    public Attribute.Double riverEnd;
 
     @JAMSVarDescription(
-            access = JAMSVarDescription.AccessType.READ,
-            description = "Name of sub-basin attribute",
-            defaultValue = "subbasin"
+            access = JAMSVarDescription.AccessType.READWRITE,
+            description = "RD1 component in reach",
+            unit = "L"
     )
-    public Attribute.String subbasinAttributeName;
+    public Attribute.Double inRD1;
 
     @JAMSVarDescription(
-            access = JAMSVarDescription.AccessType.READ,
-            description = "Name of groundwater attribute",
-            defaultValue = "actRG1;actRG2"
+            access = JAMSVarDescription.AccessType.READWRITE,
+            description = "RD2 component in reach",
+            unit = "L"
     )
-    public Attribute.StringArray groundwaterAttributeNames;
+    public Attribute.Double inRD2;
 
+    @JAMSVarDescription(
+            access = JAMSVarDescription.AccessType.READWRITE,
+            description = "RG1 component in reach",
+            unit = "L"
+    )
+    public Attribute.Double inRG1;
+
+    @JAMSVarDescription(
+            access = JAMSVarDescription.AccessType.READWRITE,
+            description = "RG2 component in reach",
+            unit = "L"
+    )
+    public Attribute.Double inRG2;
+    
     @JAMSVarDescription(
             access = JAMSVarDescription.AccessType.READWRITE,
             description = "Adaptation factor for reducing the water that is allowed to be pumped",
@@ -149,38 +147,9 @@ public class IrrigationDam_PumpFromGroundwater extends JAMSComponent {
     )
     public Attribute.Double pumpVolume;
 
-    private Map<Attribute.Entity, List<Attribute.Entity>> reach2hruMap = new HashMap();
-
     /*
      *  Component run stages
      */
-    @Override
-    public void init() {
-
-        Map<Long, Attribute.Entity> reachMap = new HashMap();
-        for (Attribute.Entity reach : reaches.getEntities()) {
-            reachMap.put(reach.getId(), reach);
-        }
-
-        for (Attribute.Entity hru : hrus.getEntities()) {
-            double subbasinID = hru.getDouble(subbasinAttributeName.getValue());
-            Attribute.Entity reach = reachMap.get((long) subbasinID);
-
-            List<Attribute.Entity> hruList = reach2hruMap.get(reach);
-            if (hruList == null) {
-                hruList = new ArrayList();
-                reach2hruMap.put(reach, hruList);
-            }
-
-            hruList.add(hru);
-        }
-
-//        List<Attribute.Entity> l = reach2hruMap.get(reachMap.get(380l));
-//        for (Attribute.Entity e : l) {
-//            System.out.println(e.getId());
-//        }
-    }
-
     @Override
     public void run() {
 
@@ -195,54 +164,48 @@ public class IrrigationDam_PumpFromGroundwater extends JAMSComponent {
 
         int julDay = date.getValue().get(Calendar.DAY_OF_YEAR);
 
-        double gStart = this.groundwaterStart.getValue();
-        double gEnd = this.groundwaterEnd.getValue();
-        double gJD = julDay;
+        double rStart = this.riverStart.getValue();
+        double rEnd = this.riverEnd.getValue();
+        double rJD = julDay;
 
-        if (gStart > gEnd) {
-            gEnd = 366 + gEnd;
-            gJD = 366 + gJD;
+        if (rStart > rEnd) {
+            rEnd = 366 + rEnd;
+            rJD = 366 + rJD;
         }
 
-        //pump from groundwater?
-        if (gJD >= gStart && gJD <= gEnd) {
+        //pump from river?
+        if (rJD >= rStart && rJD <= rEnd) {
 
-            // get the list of related HRUs
-            Attribute.Entity reach = reaches.getCurrent();
-            List<Attribute.Entity> hrus = reach2hruMap.get(reach);
-
-            // sum up available groundwater
-            double totalIn = 0;
-            for (String groundwaterAttributeName : groundwaterAttributeNames.getValue()) {
-                for (Attribute.Entity hru : hrus) {
-                    totalIn += hru.getDouble(groundwaterAttributeName);
-                }
-            }
-
+            // sum up incoming water
+            double totalIn = inRD1.getValue() + inRD2.getValue() + inRG1.getValue() + inRG2.getValue();
+            
             // reduce the water that we consider to be available?
             totalIn *= adaptationFactor.getValue();
 
             // get amount of water that is available for pumping
-            double totalAvail = Math.min(totalIn, groundwaterPump.getValue());
-
+            pumpedWater = Math.min(totalIn, riverPump.getValue());
+            
+            pumpedWater = Math.min(pumpedWater, availableCapacity);
+            
             // calc fraction of available water that can be stored
-            double frac = Math.min(availableCapacity / totalAvail, 1);
+            double frac = pumpedWater / totalIn;
+            //double frac = Math.min(availableCapacity / totalAvail, 1);
 
             // remove that fraction from single components
-            double frac1 = 1 - frac;
-            for (String groundwaterAttributeName : groundwaterAttributeNames.getValue()) {
-                for (Attribute.Entity hru : hrus) {
-                    hru.setDouble(groundwaterAttributeName, frac1 * hru.getDouble(groundwaterAttributeName));
-                }
-            }
+            inRD1.setValue(inRD1.getValue() * (1 - frac));
+            inRD2.setValue(inRD2.getValue() * (1 - frac));
+            inRG1.setValue(inRG1.getValue() * (1 - frac));
+            inRG2.setValue(inRG2.getValue() * (1 - frac));
 
             // add the water to the dam
-            pumpedWater = totalAvail * frac;
+            //pumpedWater = pumpedWater * frac;
             damStorage.setValue(damStorage.getValue() + pumpedWater);
-
         }
-
+        
         pumpVolume.setValue(pumpedWater);
     }
 
+    @Override
+    public void cleanup() {
+    }
 }

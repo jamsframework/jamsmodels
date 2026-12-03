@@ -19,7 +19,7 @@
  * along with JAMS. If not, see <http://www.gnu.org/licenses/>.
  *
  */
-package calc;
+package zarchive;
 
 import jams.data.*;
 import jams.model.*;
